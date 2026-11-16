@@ -1,6 +1,6 @@
-# MNunes Nails · Finanças
+# MNunesNails Finanças
 
-Aplicação de gestão financeira do salão, com a base da Sprint 1 e as operações do MVP da Sprint 2.
+Aplicação de gestão financeira do salão, com a base da Sprint 1, as operações do MVP da Sprint 2 e a consolidação da persistência e do controle financeiro na Sprint 3.
 
 ## Executar
 
@@ -35,12 +35,26 @@ O banco inicia vazio, sem valores fictícios. Valores monetários são armazenad
 
 Para editar: abra **Serviços → Editar**, altere nome ou preço e salve. Para registrar uma receita: abra **Novo lançamento**, selecione um serviço ou preencha manualmente, confira valor/data e salve. Consulte em **Receitas e despesas**, usando os filtros. O filtro de mês vazio inclui todos os meses.
 
+## Sprint 3 — Persistência e controle financeiro
+
+- Atualização automática do schema SQLite para a versão 2, preservando registros e adicionando índices. A aplicação rejeita bancos com versão posterior à suportada.
+- Armazenamento de serviços e receitas verificado após fechar e reabrir banco e servidor.
+- Filtros combináveis por mês, tipo, categoria, cliente e texto; a busca ignora acentos e diferenças entre maiúsculas e minúsculas. **Limpar filtros** exibe todos os períodos.
+- Resumo do período no painel e resumo dos resultados filtrados na consulta: receitas, despesas, saldo, quantidade, valor médio por receita e totais por categoria.
+- Cálculos em centavos; média arredondada para o centavo mais próximo. Saldo corresponde somente aos registros selecionados, sem saldo bancário inicial. Nenhum registro produz totais zero.
+- Botão **Atualizar dados** recarrega as informações do banco mantendo os filtros.
+- Regras de filtro e cálculo compartilhadas entre navegador e API.
+
+`GET /api/transactions` e `GET /api/summary` aceitam `month=2026-11`, `type=income|expense`, `category`, `client_id` e `q`. Parâmetros vazios não restringem a consulta. Mês, tipo e identificador de cliente inválidos retornam HTTP 400. `/api/summary` retorna os totais em centavos e o detalhamento por categoria.
+
+Os seis testes automatizados usam bancos temporários, sem alterar os dados do salão. Cobrem operações da API, migração, persistência, histórico, filtros e cálculos. Testes técnicos não substituem validação com a responsável pelo salão.
+
 ## Estrutura
 
 ```text
 public/              Interface HTML, CSS e JavaScript
 server/index.js      Servidor e rotas da API
-server/database.js   Inicialização do SQLite (schema versão 1)
+server/database.js   Inicialização e atualização do SQLite (schema versão 2)
 tests/               Testes automatizados
 data/financas.sqlite Banco local (ignorado pelo Git)
 ```
@@ -82,3 +96,7 @@ npm test
 `PORT` altera a porta (padrão `3000`); `DATABASE_PATH` altera o caminho do SQLite. Para backup, pare o servidor e copie o arquivo do banco. O SQLite utiliza WAL durante a execução.
 
 Esta base escuta somente em `127.0.0.1`. A edição está disponível para serviços; edição de clientes e lançamentos, autenticação, agenda e relatórios adicionais não estão incluídos nesta entrega. O uso de túnel externo não adiciona autenticação: antes de disponibilizar dados reais na internet, é necessário implementar controle de acesso.
+
+### Área de despesas
+
+Receitas e Despesas têm painéis próprios com total, quantidade, valor médio, distribuição por categoria e evolução mensal. A aba Receitas × Despesas reúne os dois totais, saldo, proporção das saídas e balanço mensal. O seletor permite um mês, intervalo de meses, ano completo, histórico total, um dia ou intervalo de dias (inclusive entre meses). Clique em Aplicar período para atualizar o balanço e os gráficos. As datas inicial e final são inclusivas; períodos inválidos não substituem a seleção aplicada. Nas abas Receitas e Despesas, busca, categoria e cliente (quando disponível) atualizam a lista e os indicadores; Limpar filtros preserva o período. A API aceita start e end no formato AAAA-MM-DD para consultas e resumos. O cadastro registra uma saída no SQLite existente. A categoria Assinaturas classifica um gasto; não gera cobranças recorrentes automaticamente.

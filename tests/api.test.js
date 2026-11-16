@@ -47,7 +47,7 @@ test('SQLite mantém os registros ao reabrir o banco', () => {
     db.prepare('INSERT INTO services (name, price) VALUES (?, ?)').run('Alongamento', 12000);
     db.close(); db = openDatabase(path);
     assert.equal(db.prepare('SELECT price FROM services').get().price, 12000);
-    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 1);
+    assert.equal(db.prepare('PRAGMA user_version').get().user_version, 2);
   } finally { db?.close(); rmSync(directory, { recursive: true }); }
 });
 

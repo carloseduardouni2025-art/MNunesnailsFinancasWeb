@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { resolve, extname } from 'node:path';
 import { openDatabase } from './database.js';
+import { filterTransactions, summarize } from '../public/finance.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const resources = {
@@ -33,6 +34,14 @@ export function createApp(db) {
     const json = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value)); };
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (req.method === 'GET' && ['/api/transactions', '/api/summary'].includes(url.pathname)) {
+        const filters = Object.fromEntries(url.searchParams);
+        let rows;
+        try {
+          rows = filterTransactions(db.prepare('SELECT * FROM transactions').all(), db.prepare('SELECT id, name FROM clients').all(), filters);
+        } catch (error) { return json(400, { error: error.message }); }
+        return json(200, url.pathname === '/api/summary' ? summarize(rows) : rows);
+      }
       if (url.pathname.startsWith('/api/')) {
         const [, , resource, id, extra] = url.pathname.split('/');
         if (!resources[resource] || extra !== undefined || (id !== undefined && !/^[1-9]\d*$/.test(id))) return json(404, { error: 'Recurso não encontrado' });
@@ -63,7 +72,7 @@ export function createApp(db) {
         }
         return json(405, { error: 'Método não permitido' });
       }
-      const files = { '/': 'public/index.html', '/index.html': 'public/index.html', '/app.js': 'public/app.js', '/styles.css': 'public/styles.css' };
+      const files = { '/': 'public/index.html', '/index.html': 'public/index.html', '/app.js': 'public/app.js', '/finance.js': 'public/finance.js', '/styles.css': 'public/styles.css' };
       if (!files[url.pathname]) return json(404, { error: 'Página não encontrada' });
       if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'Método não permitido' });
       const file = await readFile(resolve(root, files[url.pathname]));

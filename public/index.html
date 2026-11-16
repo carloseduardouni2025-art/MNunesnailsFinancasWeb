@@ -4,18 +4,20 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#ff075b">
-  <meta name="description" content="Organize as finanças, clientes e serviços da MNunes Nails.">
-  <title>MNunes Nails · Finanças</title>
+  <meta name="description" content="Organize as finanças, clientes e serviços da MNunesNails Finanças.">
+  <title>MNunesNails Finanças</title>
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <aside class="sidebar">
-    <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff075b" d="M32 6C17 17 22 29 32 34C42 29 47 17 32 6Z"/><path fill="#ff71a1" d="M9 24C6 44 18 51 30 53C32 38 23 29 9 24Z"/><path fill="#ff075b" d="M55 24C58 44 46 51 34 53C32 38 41 29 55 24Z"/></svg><strong>MNunesnail Finanças</strong></a>
+    <a class="brand" href="/"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff075b" d="M32 6C17 17 22 29 32 34C42 29 47 17 32 6Z"/><path fill="#ff71a1" d="M9 24C6 44 18 51 30 53C32 38 23 29 9 24Z"/><path fill="#ff075b" d="M55 24C58 44 46 51 34 53C32 38 41 29 55 24Z"/></svg><strong>MNunesNails Finanças</strong></a>
     <nav aria-label="Menu principal">
       <button data-view="dashboard" class="active">⌂ <span>Início</span></button>
       <button data-view="services">✂ <span>Serviços</span></button>
-      <button data-view="transactions">＄ <span>Receitas e despesas</span></button>
+      <button data-view="transactions">＄ <span>Receitas</span></button>
+      <button data-view="expenses">↘ <span>Despesas</span></button>
+      <button data-view="comparison">⇄ <span>Receitas × Despesas</span></button>
       <button data-view="clients">♡ <span>Clientes</span></button>
     </nav>
     <div class="sidebar-note"><span>Um cuidado com o seu negócio.</span><p>Mais clareza para crescer, um dia de cada vez.</p></div>
@@ -23,14 +25,29 @@
   <main>
     <div class="topbar"><span>Seu salão, bem organizado.</span><span class="profile">♙ &nbsp; Proprietário</span></div>
     <header><div><h1 id="page-title">Olá!</h1><p id="page-description">Veja o resumo financeiro do seu salão.</p></div><button class="primary" id="add-button">+ Novo lançamento</button></header>
-    <div class="toolbar"><span id="period-label">Movimentação do mês</span><label>Mês <input type="month" id="month-filter"></label></div>
+    <div class="toolbar">
+      <form id="period-form" class="period-form" novalidate>
+        <label>Período<select id="period-mode"><option value="month">Um mês</option><option value="months">Intervalo de meses</option><option value="year">Ano completo</option><option value="all">Histórico total</option><option value="day">Um dia</option><option value="dates">Intervalo de dias</option></select></label>
+        <label id="month-label">Mês inicial<input type="month" id="month-filter"></label>
+        <label id="end-month-label" hidden>Mês final<input type="month" id="end-month-filter"></label>
+        <label id="year-label" hidden>Ano<input type="number" id="year-filter" min="1" max="9999" inputmode="numeric"></label>
+        <label id="day-label" hidden>Dia<input type="date" id="day-filter"></label>
+        <label id="start-date-label" hidden>Data inicial<input type="date" id="start-date-filter"></label>
+        <label id="end-date-label" hidden>Data final<input type="date" id="end-date-filter"></label>
+        <button type="submit" class="primary">Aplicar período</button>
+      </form>
+      <button id="refresh-data" type="button">Atualizar dados</button>
+      <p id="period-error" role="alert" hidden></p><span id="period-label">Movimentação do mês</span>
+    </div>
     <section id="record-filters" class="record-filters" aria-label="Filtros dos registros" hidden>
       <label>Buscar registro<input id="record-search" type="search" placeholder="Descrição, categoria ou cliente"></label>
-      <label>Tipo<select id="record-type"><option value="">Todos</option><option value="income">Receitas</option><option value="expense">Despesas</option></select></label>
+      <label>Categoria<select id="record-category"><option value="">Todas as categorias</option></select></label>
+      <label>Cliente<select id="record-client"><option value="">Todos os clientes</option></select></label>
+      <button id="clear-filters" type="button">Limpar filtros</button>
     </section>
     <p id="notice" role="status" aria-live="polite" hidden></p>
     <section id="content" aria-label="Conteúdo principal"><p>Carregando seus dados…</p></section>
-    <footer>MNunes Nails <span>Organização que valoriza o seu trabalho.</span></footer>
+    <footer>MNunesNails Finanças <span>Organização que valoriza o seu trabalho.</span></footer>
   </main>
   <dialog id="form-dialog" aria-labelledby="dialog-title">
     <form id="record-form"><div class="dialog-header"><div><h2 id="dialog-title">Novo lançamento</h2><p>Preencha os dados abaixo para organizar seu salão.</p></div><button type="button" id="close-dialog" aria-label="Fechar">×</button></div><div class="form-layout"><div id="form-fields"></div><aside class="form-tip" id="form-tip"></aside></div><p id="form-error" role="alert"></p><div class="form-actions"><button type="button" id="cancel-dialog">× Cancelar</button><button class="primary" type="submit">Salvar</button></div></form>
