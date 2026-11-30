@@ -153,6 +153,7 @@ nav button[data-view=clients] { order: 4; }
 #period-label, #period-error { flex-basis:100%; margin:0; }
 #period-error { color:#b4234e; }
 .chart-scroll { overflow-x:auto; }
+.chart-scroll:focus-visible { outline:2px solid var(--pink, #ff075b); outline-offset:4px; }
 .chart-scroll > svg { display:block; max-width:none; }
 @media(max-width:700px) {
   .period-form { width:100%; flex-basis:100%; }

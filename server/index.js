@@ -53,8 +53,15 @@ export function createApp(db) {
         const editingService = req.method === 'PUT' && resource === 'services' && id;
         if ((req.method === 'POST' && !id) || editingService) {
           if (editingService && !db.prepare('SELECT id FROM services WHERE id = ?').get(Number(id))) return json(404, { error: 'Serviço não encontrado' });
-          let raw = '';
-          for await (const chunk of req) { raw += chunk; if (Buffer.byteLength(raw) > 16384) return json(413, { error: 'Requisição muito grande' }); }
+          const chunks = [];
+          let size = 0;
+          for await (const chunk of req) {
+            size += chunk.length;
+            if (size > 16384) return json(413, { error: 'Requisição muito grande' });
+            chunks.push(chunk);
+          }
+          // Decode once: a UTF-8 character may span two network chunks.
+          const raw = Buffer.concat(chunks).toString('utf8');
           let body;
           try {
             body = JSON.parse(raw);
