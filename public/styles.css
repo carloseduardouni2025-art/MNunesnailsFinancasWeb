@@ -167,3 +167,19 @@ nav button[data-view=clients] { order:5; }
 .expense-charts.comparison-chart { grid-template-columns:1fr; }
 #financial-records { scroll-margin-top:20px; }
 @media(max-width:700px) { nav { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+
+/* Access screen follows the salon's existing visual identity. */
+.login-page { display:grid; place-items:center; min-height:100dvh; padding:24px; background:radial-gradient(ellipse at top left,#ffdae7,transparent 65%),#fdf9fb; }
+.login-card { width:100%; max-width:440px; padding:36px; background:#fff; border:1px solid var(--line); border-radius:20px; box-shadow:0 16px 60px #70394e12; }
+.login-card .brand { margin-bottom:28px; flex-direction:column; gap:8px; }
+.login-card form { text-align:center; }
+.login-card form label { margin-bottom:8px; text-align:center; }
+.password-field { display:flex; gap:8px; align-items:center; }
+.password-field input { flex:1; min-width:0; }
+.password-field button { padding:12px; min-height:44px; }
+.login-card input { min-height:48px; font-size:16px; text-align:center; }
+#login-submit { width:100%; min-height:48px; }
+#login-error { color:#be2854; font-size:14px; }
+.profile { display:flex; align-items:center; gap:10px; }
+#logout-button { padding:6px 12px; min-height:36px; }
+@media(max-width:480px) { .login-page { padding:16px; } .login-card { padding:24px; } #logout-button { min-height:40px; } }

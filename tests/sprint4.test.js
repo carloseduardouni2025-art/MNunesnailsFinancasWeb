@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { request as httpRequest } from 'node:http';
-import { createApp } from '../server/index.js';
+import { createApp, fetch, cookieFor } from './helpers/auth.js';
 import { openDatabase } from '../server/database.js';
 
 async function fixture(t) {
@@ -51,8 +51,9 @@ test('Sprint 4: UTF-8 dividido entre pacotes mantém os acentos', async t => {
   const { base, request } = await fixture(t);
   const bytes = Buffer.from(JSON.stringify({ name: 'João 💅', phone: '' }));
   const split = bytes.indexOf(Buffer.from('ã')) + 1;
+  const cookie = await cookieFor(base);
   const status = await new Promise((resolve, reject) => {
-    const req = httpRequest(base + '/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json' } }, res => {
+    const req = httpRequest(base + '/api/clients', { method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: cookie } }, res => {
       res.resume(); res.on('end', () => resolve(res.statusCode));
     });
     req.on('error', reject);

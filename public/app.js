@@ -24,6 +24,7 @@ function periodDescription() {
 }
 async function api(path, options = {}) {
   const response = await fetch(`/api/${path}`, { ...options, headers: { 'Content-Type': 'application/json' } });
+  if (response.status === 401) { location.replace('/login'); throw new Error('Sua sessão expirou. Faça login novamente.'); }
   const data = await response.json();
   if (!response.ok) throw new Error(data.error || 'Não foi possível carregar os dados.');
   return data;
@@ -240,3 +241,10 @@ $('#record-form').addEventListener('submit', async event => {
   finally { button.disabled = false; }
 });
 load().catch(error => { $('#content').innerHTML = empty('Não foi possível carregar os dados', 'Verifique se o servidor está em execução e recarregue a página.'); notice(error.message); });
+
+$('#logout-button').addEventListener('click', async () => {
+  $('#logout-button').disabled = true;
+  try { await api('auth/logout', { method: 'POST', body: '{}' }); location.replace('/login'); }
+  catch (error) { notice(error.message); $('#logout-button').disabled = false; }
+});
+window.addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

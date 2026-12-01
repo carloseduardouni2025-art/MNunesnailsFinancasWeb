@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { openDatabase } from '../server/database.js';
-import { createApp } from '../server/index.js';
+import { createApp, fetch, cookieFor } from './helpers/auth.js';
 
 test('Migração de banco existente, reinício, filtros e resumo pela API', async () => {
   const directory = mkdtempSync(join(tmpdir(), 'mnunes-sprint3-'));

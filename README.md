@@ -95,7 +95,7 @@ npm test
 
 `PORT` altera a porta (padrão `3000`); `DATABASE_PATH` altera o caminho do SQLite. Para backup, pare o servidor e copie o arquivo do banco. O SQLite utiliza WAL durante a execução.
 
-Esta base escuta somente em `127.0.0.1`. A edição está disponível para serviços; edição de clientes e lançamentos, autenticação, agenda e relatórios adicionais não estão incluídos nesta entrega. O uso de túnel externo não adiciona autenticação: antes de disponibilizar dados reais na internet, é necessário implementar controle de acesso.
+Esta base escuta somente em `127.0.0.1`. A edição está disponível para serviços; edição de clientes e lançamentos, agenda e relatórios adicionais não estão incluídos nesta entrega. A API exige login. Para acesso externo, utilize HTTPS (por exemplo, pelo túnel); o proxy deve enviar X-Forwarded-Proto: https para o cookie Secure.
 
 ### Área de despesas
 
@@ -129,3 +129,15 @@ No navegador Chromium integrado, as seis páginas (Início, Serviços, Receitas,
 ### Pendências para aceite externo
 
 A avaliação pela responsável pelo salão e o uso em dispositivos físicos ainda precisam ser realizados e registrados. A edição de lançamentos financeiros (RF04) e a restrição de acesso (RNF04) continuam fora da implementação atual; portanto, não se declara atendimento integral a esses requisitos nem aprovação final do MVP.
+
+## Login e sessões (01/12/2026)
+
+A instalação local foi configurada com o usuário `admin`. A senha fica somente como hash scrypt com salt em `data/auth.json`, ignorado pelo Git. Não existe senha padrão no código ou no navegador. Guarde esse arquivo junto com o backup privado do banco.
+
+Cada navegador/perfil precisa entrar separadamente, inclusive em um dispositivo novo. O cookie HttpOnly e SameSite=Strict dura 30 dias contados a partir do login, sem renovação automática. As sessões persistem no SQLite após reiniciar o servidor. Limpar cookies, usar navegação anônima, mudar o domínio ou clicar em **Sair** exige novo login. Sair revoga apenas a sessão atual no servidor. A API rejeita consultas e alterações sem sessão válida.
+
+Em uma nova instalação, antes de iniciar o servidor, defina a variável de ambiente `MNUNES_ADMIN_PASSWORD` e execute `node scripts/configure-login.js`. Remova a variável após a configuração. O script não exibe a senha e gera somente o hash local; reinicie o servidor após reconfigurar. Alterar a configuração invalida as sessões antigas após o reinício.
+
+Há limitação de 10 tentativas em uma janela de 15 minutos por endereço de conexão. Como um túnel local pode compartilhar esse endereço entre visitantes, esse bloqueio pode afetar temporariamente outros dispositivos também.
+
+Os testes de autenticação verificam acesso bloqueado, senha incorreta, cookies independentes, persistência após reinício, saída, expiração em 30 dias, origem externa e limite de tentativas. A suíte completa passou com 13 testes. A entrada com a conta configurada, a recarga autenticada e a saída também foram verificadas no navegador; a tela foi conferida em desktop e em 390 px. Este incremento adiciona o controle de acesso antes pendente no RNF04, sem representar validação externa pelo salão.

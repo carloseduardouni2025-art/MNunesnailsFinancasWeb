@@ -1,3 +1,4 @@
+import { createAuth } from './auth.js';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
@@ -29,11 +30,26 @@ function validate(resource, body) {
   }
   return body;
 }
-export function createApp(db) {
+export function createApp(db, options = {}) {
+  const auth = createAuth(db, options);
   return createServer(async (req, res) => {
     const json = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value)); };
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (url.pathname.startsWith('/api/')) {
+        if (!['GET', 'HEAD'].includes(req.method)) {
+          const origin = req.headers.origin;
+          let sameOrigin = false;
+          try { sameOrigin = !origin || new URL(origin).host === req.headers.host; } catch {}
+          if (!sameOrigin || req.headers['sec-fetch-site'] === 'cross-site') return json(403, { error: 'Origem não permitida' });
+          if (req.headers['content-type']?.split(';')[0] !== 'application/json' && req.method !== 'DELETE') return json(415, { error: 'Envie os dados em JSON' });
+        }
+        if (await auth.handle(req, res, url.pathname, json)) return;
+        if (!auth.authenticated(req)) return json(401, { error: 'Faça login para continuar.' });
+      }
+      if (['/', '/index.html'].includes(url.pathname) && !auth.authenticated(req)) {
+        res.writeHead(302, { Location: '/login', 'Cache-Control': 'no-store' }); return res.end();
+      }
       if (req.method === 'GET' && ['/api/transactions', '/api/summary'].includes(url.pathname)) {
         const filters = Object.fromEntries(url.searchParams);
         let rows;
@@ -79,11 +95,11 @@ export function createApp(db) {
         }
         return json(405, { error: 'Método não permitido' });
       }
-      const files = { '/': 'public/index.html', '/index.html': 'public/index.html', '/app.js': 'public/app.js', '/finance.js': 'public/finance.js', '/styles.css': 'public/styles.css' };
+      const files = { '/login': 'public/login.html', '/login.js': 'public/login.js', '/': 'public/index.html', '/index.html': 'public/index.html', '/app.js': 'public/app.js', '/finance.js': 'public/finance.js', '/styles.css': 'public/styles.css' };
       if (!files[url.pathname]) return json(404, { error: 'Página não encontrada' });
       if (!['GET', 'HEAD'].includes(req.method)) return json(405, { error: 'Método não permitido' });
       const file = await readFile(resolve(root, files[url.pathname]));
-      res.writeHead(200, { 'Content-Type': ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' })[extname(files[url.pathname])] + '; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'" });
+      res.writeHead(200, { 'Content-Type': ({ '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' })[extname(files[url.pathname])] + '; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; frame-ancestors 'none'" });
       res.end(req.method === 'HEAD' ? undefined : file);
     } catch (error) { console.error(error); json(500, { error: 'Não foi possível concluir a operação' }); }
   });

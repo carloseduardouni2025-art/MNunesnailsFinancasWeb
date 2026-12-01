@@ -4,7 +4,7 @@ import { once } from 'node:events';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp } from '../server/index.js';
+import { createApp, fetch, cookieFor } from './helpers/auth.js';
 import { openDatabase } from '../server/database.js';
 
 test('API: cadastros, validação, vínculo e arquivos públicos', async () => {

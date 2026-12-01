@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ff075b">
+  <title>Entrar · MNunesnails Finanças</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><path fill="#ff075b" d="M32 6C17 17 22 29 32 34C42 29 47 17 32 6Z"/><path fill="#ff71a1" d="M9 24C6 44 18 51 30 53C32 38 23 29 9 24Z"/><path fill="#ff075b" d="M55 24C58 44 46 51 34 53C32 38 41 29 55 24Z"/></svg><strong>MNunesnails Finanças</strong></div>
+    <form id="login-form" aria-label="Entrar no sistema">
+      <label for="username">Usuário</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="200" autofocus>
+      <label for="password">Senha</label>
+      <div class="password-field"><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="200"><button type="button" id="show-password" aria-label="Mostrar senha" aria-pressed="false">Mostrar</button></div>
+      <p id="login-error" role="alert"></p>
+      <button class="primary" id="login-submit" type="submit">Entrar</button>
+    </form>
+  </main>
+</body>
+</html>
