@@ -134,7 +134,12 @@ function renderFinancial(rows, summary) {
   $('#content').innerHTML = `<div class="expense-intro"><span class="eyebrow">${comparison ? 'BALANÇO FINANCEIRO' : `CONTROLE DE ${label.toUpperCase()}`}</span>${comparison ? '' : '<a href="#financial-records">Consultar lançamentos ↓</a>'}</div><div class="expense-cards">${cards}</div>${comparison ? impact : ''}<div class="expense-charts ${comparison ? 'comparison-chart' : ''}">${comparison ? chart : distribution + chart}</div>${comparison ? balanceTable : `<section class="panel" id="financial-records"><div class="panel-heading"><div><h2>Lançamentos de ${label.toLowerCase()}</h2><small>${rows.length} resultado(s) · os filtros também atualizam os indicadores</small></div><button class="text-button" data-create="${state.view}">+ Registrar ${singular}</button></div>${transactionTable(rows,true)}</section>`}`;
 }
 
-document.querySelector('nav').addEventListener('click', event => { const button = event.target.closest('[data-view]'); if (button) navigate(button.dataset.view); });
+document.querySelector('nav').addEventListener('click', event => {
+  const button = event.target.closest('[data-view]');
+  if (!button) return;
+  navigate(button.dataset.view);
+  if (window.matchMedia('(max-width: 700px)').matches) window.scrollTo(0, 0);
+});
 $('#period-mode').addEventListener('change', periodFields);
 $('#period-form').addEventListener('submit', event => {
   event.preventDefault();

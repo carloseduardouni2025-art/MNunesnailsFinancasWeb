@@ -2,6 +2,8 @@
 .beauty-art{top:0;height:124px}.beauty-art>span{font-size:18px}.nail{top:28px}.nail-two{top:60px}.nail-three{top:72px}
 
 /* Mobile layout: touch targets, safe areas and scrollable dialogs. */
+nav button svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav .short-label { display: none; }
 .card > div, .dashboard-grid > div, .form-layout > div { min-width: 0; }
 body:has(dialog[open]) { overflow: hidden; }
 input[type=number] { touch-action: manipulation; }
@@ -10,14 +12,28 @@ input[type=number] { touch-action: manipulation; }
   .card { align-items: center; }
 }
 @media (max-width: 700px) {
+  :root { --mobile-nav: calc(62px + env(safe-area-inset-bottom, 0px)); scroll-padding-bottom: var(--mobile-nav); }
   body { min-height: 100svh; }
   .sidebar {
     padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 12px max(14px, env(safe-area-inset-left));
   }
-  nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; overflow: visible; }
-  nav button { flex-direction: column; justify-content: center; gap: 4px; min-width: 0; min-height: 68px; padding: 8px 3px; white-space: normal; text-align: center; line-height: 1.25; }
-  nav button span { font-size: 11px; overflow-wrap: anywhere; }
-  main { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .sidebar .brand { margin: 0; }
+  nav {
+    position: fixed; inset: auto 0 0; z-index: 10;
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0;
+    height: var(--mobile-nav); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: white; border-top: 1px solid var(--line); box-shadow: 0 -4px 18px #20284909;
+  }
+  nav button { position: relative; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; padding: 0; border-radius: 0; }
+  nav button svg { width: 23px; height: 23px; }
+  nav button span { font-size: clamp(10px, 2.75vw, 12px); line-height: 1.15; }
+  nav .full-label { display: none; }
+  nav .short-label { display: inline; }
+  nav button.active { background: transparent; color: #d5004b; }
+  nav button.active svg { stroke-width: 2.4; }
+  nav button.active::before { content: ""; position: absolute; top: 0; width: 28px; height: 3px; border-radius: 0 0 4px 4px; background: var(--accent); }
+  nav button:focus-visible { outline-offset: -3px; }
+  main { padding-bottom: calc(var(--mobile-nav) + 20px); }
   header { flex-direction: column; align-items: stretch; }
   header .primary { width: 100%; min-height: 48px; font-size: 14px; margin-top: 4px; }
   header p { font-size: 14px; }
@@ -136,7 +152,6 @@ nav button[data-view=clients] { order: 4; }
 #expense-records { scroll-margin-top:20px; }
 @media(max-width:1100px) { .expense-charts { grid-template-columns:1fr; } }
 @media(max-width:700px) {
-  nav { grid-template-columns:repeat(5,minmax(0,1fr)); }
   .expense-cards { grid-template-columns:1fr; gap:12px; }
   .expense-card strong { font-size:28px; }
   .expense-impact { flex-direction:column; align-items:stretch; gap:16px; padding:20px; }
@@ -166,7 +181,6 @@ nav button[data-view=clients] { order:5; }
 .expense-cards + .expense-charts { margin-top:24px; }
 .expense-charts.comparison-chart { grid-template-columns:1fr; }
 #financial-records { scroll-margin-top:20px; }
-@media(max-width:700px) { nav { grid-template-columns:repeat(3,minmax(0,1fr)); } }
 
 /* Access screen follows the salon's existing visual identity. */
 .login-page { display:grid; place-items:center; min-height:100dvh; padding:24px; background:radial-gradient(ellipse at top left,#ffdae7,transparent 65%),#fdf9fb; }
