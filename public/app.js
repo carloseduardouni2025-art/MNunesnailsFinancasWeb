@@ -38,7 +38,7 @@ async function load() {
 function empty(title, text) { return `<div class="empty"><b>${title}</b><p>${text}</p></div>`; }
 function transactionTable(rows, actions) {
   if (!rows.length) return empty('Nenhum lançamento encontrado', 'Confira o período e os filtros ou adicione um novo lançamento.');
-  return `<div class="table-wrap"><table><thead><tr><th>Descrição</th><th>Data</th><th>Categoria</th><th>Valor</th>${actions ? '<th>Ações</th>' : ''}</tr></thead><tbody>${rows.map(row => `<tr><td>${escape(row.description)}${row.client_id ? `<br><small>${escape(state.clients.find(client => client.id === row.client_id)?.name || '')}</small>` : ''}</td><td>${row.date.split('-').reverse().join('/')}</td><td><span class="badge">${escape(row.category)}</span></td><td class="${row.type}">${row.type === 'income' ? '+' : '−'} ${money(row.amount)}</td>${actions ? `<td><button class="delete" data-delete="${row.id}" aria-label="Excluir ${escape(row.description)}">Excluir</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr><th>Descrição</th><th>Data</th><th>Categoria</th><th>Valor</th>${actions ? '<th>Ações</th>' : ''}</tr></thead><tbody>${rows.map(row => `<tr><td>${escape(row.description)}${row.client_id ? `<br><small>${escape(state.clients.find(client => client.id === row.client_id)?.name || '')}</small>` : ''}</td><td>${row.date.split('-').reverse().join('/')}</td><td><span class="badge">${escape(row.category)}</span></td><td class="${row.type}">${row.type === 'income' ? '+' : '−'} ${money(row.amount)}</td>${actions ? `<td><span class="row-actions"><button data-edit-transaction="${row.id}" aria-label="Editar ${escape(row.description)}">Editar</button><button class="delete" data-delete="${row.id}" aria-label="Excluir ${escape(row.description)}">Excluir</button></span></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 function render() {
   const [title, description] = titles[state.view];
@@ -163,6 +163,12 @@ $('#refresh-data').addEventListener('click', async () => {
   finally { $('#refresh-data').disabled = false; }
 });
 $('#content').addEventListener('click', async event => {
+  const editTransaction = event.target.closest('[data-edit-transaction]');
+  if (editTransaction) {
+    const record = state.transactions.find(row => row.id === Number(editTransaction.dataset.editTransaction));
+    if (!record) return notice('Lançamento não encontrado. Atualize os dados.');
+    return openForm(record.type === 'expense' ? 'expenses' : 'transactions', record);
+  }
   const edit = event.target.closest('[data-edit-service]');
   if (edit) return openForm('services', state.services.find(service => service.id === Number(edit.dataset.editService)));
   const create = event.target.closest('[data-create]'); if (create) return openForm(create.dataset.create);
@@ -185,7 +191,7 @@ function openForm(resource, record = null) {
   $('#form-tip').innerHTML = `<div class="tip-art" aria-hidden="true">${formResource === 'services' ? '✂' : formResource === 'transactions' ? '＄' : '♡'}</div><h3>${formResource === 'services' ? 'Cadastre seus serviços' : formResource === 'transactions' ? 'Registre suas receitas' : 'Cuide de cada conexão'}</h3><p>${formResource === 'services' ? 'Mantenha seus serviços organizados e facilite o registro das receitas.' : formResource === 'transactions' ? 'Acompanhe seus recebimentos e gastos de forma simples e organizada.' : 'Tenha os contatos de suas clientes sempre por perto.'}</p>`;
   $('#form-fields').innerHTML = formResource === 'clients' ? '<label>Nome<input name="name" required maxlength="200" autocomplete="name"></label><label>Telefone (opcional)<input name="phone" type="tel" maxlength="200" autocomplete="tel"></label>' : formResource === 'services' ? '<label>Nome do serviço<input name="name" required maxlength="200"></label><label>Preço (R$)<input name="price" type="number" min="0" step="0.01" required></label>' : `<label>Descrição<input name="description" required maxlength="200"></label><label>Tipo<select name="type"><option value="income">Entrada</option><option value="expense">Saída</option></select></label><label>Valor (R$)<input name="amount" type="number" min="0.01" step="0.01" required></label><label>Data<input name="date" type="date" value="${today()}" required></label><label>Categoria<select name="category"><option>Atendimento</option><option>Produtos</option><option>Materiais</option><option>Aluguel</option><option>Outros</option></select></label><label>Cliente (opcional)<select name="client_id"><option value="">Sem cliente</option>${state.clients.map(client => `<option value="${client.id}">${escape(client.name)}</option>`).join('')}</select></label>`;
   $('#form-fields').querySelectorAll('input[type="number"]').forEach(input => { input.inputMode = 'decimal'; });
-  if (record) {
+  if (record && formResource === 'services') {
     $('#dialog-title').textContent = 'Editar Serviço';
     $('#record-form').elements.name.value = record.name;
     $('#record-form').elements.price.value = (record.price / 100).toFixed(2);
@@ -220,6 +226,21 @@ function openForm(resource, record = null) {
       fields.category.value = 'Atendimento';
       fields.type.value = 'income';
     });
+  }
+  if (record && formResource === 'transactions') {
+    $('#dialog-title').textContent = expenseOnly ? 'Editar despesa' : 'Editar receita';
+    $('#form-tip h3').textContent = 'Revise o lançamento';
+    $('#form-tip p').textContent = 'Ao salvar, os totais serão recalculados com os novos dados.';
+    const fields = $('#record-form').elements;
+    fields.description.value = record.description;
+    fields.amount.value = (record.amount / 100).toFixed(2);
+    fields.date.value = record.date;
+    if (![...fields.category.options].some(option => option.value === record.category)) {
+      fields.category.add(new Option(record.category, record.category));
+    }
+    fields.category.value = record.category;
+    fields.client_id.value = record.client_id ?? '';
+    if (record.client_id) fields.client_id.closest('label').hidden = false;
   }
   $('#form-dialog').showModal(); $('#form-fields input').focus();
 }

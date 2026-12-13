@@ -95,7 +95,9 @@ npm test
 
 `PORT` altera a porta (padrão `3000`); `DATABASE_PATH` altera o caminho do SQLite. Para backup, pare o servidor e copie o arquivo do banco. O SQLite utiliza WAL durante a execução.
 
-Esta base escuta somente em `127.0.0.1`. A edição está disponível para serviços; edição de clientes e lançamentos, agenda e relatórios adicionais não estão incluídos nesta entrega. A API exige login. Para acesso externo, utilize HTTPS (por exemplo, pelo túnel); o proxy deve enviar X-Forwarded-Proto: https para o cookie Secure.
+Na execução local, o servidor escuta em `127.0.0.1`. A API exige login. Para acesso externo, utilize HTTPS e configure o proxy para enviar X-Forwarded-Proto: https para o cookie Secure.
+
+Em Receitas ou Despesas, selecione **Editar** ao lado do lançamento e salve os dados corrigidos. A operação `PUT /api/transactions/:id` recebe o registro completo com valor em centavos, mantém o identificador e atualiza os totais. Dados inválidos retornam 400 e um lançamento inexistente retorna 404.
 
 ### Área de despesas
 
@@ -128,7 +130,7 @@ No navegador Chromium integrado, as seis páginas (Início, Serviços, Receitas,
 
 ### Pendências para aceite externo
 
-A avaliação pela responsável pelo salão e o uso em dispositivos físicos ainda precisam ser realizados e registrados. A edição de lançamentos financeiros (RF04) e a restrição de acesso (RNF04) continuam fora da implementação atual; portanto, não se declara atendimento integral a esses requisitos nem aprovação final do MVP.
+A avaliação pela responsável pelo salão e o uso em dispositivos físicos ainda precisam ser documentados. A autenticação (RNF04) e a edição de lançamentos financeiros (RF04) possuem testes técnicos.
 
 ## Login e sessões (01/12/2026)
 

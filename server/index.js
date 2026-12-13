@@ -66,9 +66,8 @@ export function createApp(db, options = {}) {
           const result = db.prepare(`DELETE FROM ${resource} WHERE id = ?`).run(Number(id));
           return json(result.changes ? 200 : 404, result.changes ? { success: true } : { error: 'Registro não encontrado' });
         }
-        const editingService = req.method === 'PUT' && resource === 'services' && id;
-        if ((req.method === 'POST' && !id) || editingService) {
-          if (editingService && !db.prepare('SELECT id FROM services WHERE id = ?').get(Number(id))) return json(404, { error: 'Serviço não encontrado' });
+        const editing = req.method === 'PUT' && id && ['services', 'transactions'].includes(resource);
+        if ((req.method === 'POST' && !id) || editing) {
           const chunks = [];
           let size = 0;
           for await (const chunk of req) {
@@ -86,9 +85,12 @@ export function createApp(db, options = {}) {
             if (resource === 'transactions' && body.client_id !== null && !db.prepare('SELECT id FROM clients WHERE id = ?').get(body.client_id)) throw new Error('Cliente não encontrado');
           } catch (error) { return json(400, { error: error instanceof SyntaxError ? 'JSON inválido' : error.message }); }
           const fields = resources[resource];
-          if (editingService) {
-            db.prepare('UPDATE services SET name = ?, price = ? WHERE id = ?').run(body.name, body.price, Number(id));
-            return json(200, db.prepare('SELECT * FROM services WHERE id = ?').get(Number(id)));
+          if (editing) {
+            const assignments = fields.map(key => key + ' = ?').join(', ');
+            const updated = db.prepare(`UPDATE ${resource} SET ${assignments} WHERE id = ? RETURNING *`)
+              .get(...fields.map(key => body[key]), Number(id));
+            if (!updated) return json(404, { error: resource === 'services' ? 'Serviço não encontrado' : 'Lançamento não encontrado' });
+            return json(200, updated);
           }
           const result = db.prepare(`INSERT INTO ${resource} (${fields.join(',')}) VALUES (${fields.map(() => '?').join(',')})`).run(...fields.map(key => body[key]));
           return json(201, db.prepare(`SELECT * FROM ${resource} WHERE id = ?`).get(Number(result.lastInsertRowid)));

@@ -7,6 +7,50 @@ import { join } from 'node:path';
 import { createApp, fetch, cookieFor } from './helpers/auth.js';
 import { openDatabase } from '../server/database.js';
 
+test('RF04 / CA07: editar receitas e despesas preserva IDs, filtros, totais e dados após reinício', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'mnunes-rf04-'));
+  const file = join(dir, 'test.sqlite');
+  let db = openDatabase(file);
+  const server = createApp(db).listen(0, '127.0.0.1');
+  t.after(async () => {
+    if (server.listening) await new Promise(resolve => server.close(resolve));
+    db.close();
+    rmSync(dir, { recursive: true });
+  });
+  await once(server, 'listening');
+  const base = 'http://127.0.0.1:' + server.address().port + '/api';
+  const request = (path, method = 'GET', body) => fetch(base + path, {
+    method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const client = await (await request('/clients', 'POST', { name: 'Teste' })).json();
+  const original = { description: 'Manicure', amount: 4200, date: '2026-11-22', type: 'income', category: 'Atendimento', client_id: null };
+  const income = await (await request('/transactions', 'POST', original)).json();
+  const expense = await (await request('/transactions', 'POST', { ...original, type: 'expense', description: 'Gel', category: 'Produtos' })).json();
+  const route = '/transactions/' + income.id;
+  assert.equal((await globalThis.fetch(base + route, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(original),
+  })).status, 401);
+  for (const invalid of [{ amount: 0 }, { date: '2026-02-30' }, { description: ' ' }, { category: '' }, { client_id: 999 }, { type: 'other' }]) {
+    assert.equal((await request(route, 'PUT', { ...income, ...invalid })).status, 400);
+  }
+  assert.equal((await request('/transactions/999', 'PUT', original)).status, 404);
+  assert.deepEqual(await (await request('/transactions')).json(), [expense, income]);
+  const corrected = { ...income, description: 'Manutenção', amount: 6505, date: '2026-12-01', client_id: client.id };
+  const cost = { ...expense, amount: 1000, category: 'Materiais' };
+  for (const record of [corrected, cost]) {
+    const res = await request('/transactions/' + record.id, 'PUT', record);
+    assert.equal(res.status, 200);
+    assert.deepEqual(await res.json(), record);
+  }
+  assert.deepEqual(await (await request('/transactions?month=2026-12')).json(), [corrected]);
+  assert.equal((await (await request('/summary?month=2026-11')).json()).balance, -1000);
+  assert.equal((await (await request('/summary')).json()).balance, 5505);
+  await new Promise(resolve => server.close(resolve));
+  db.close();
+  db = openDatabase(file);
+  assert.deepEqual(db.prepare('SELECT * FROM transactions ORDER BY id').all().map(row => ({ ...row })), [corrected, cost]);
+});
+
 test('API: cadastros, validação, vínculo e arquivos públicos', async () => {
   const db = openDatabase(':memory:');
   const server = createApp(db).listen(0, '127.0.0.1');
